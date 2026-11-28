@@ -6,6 +6,7 @@ const config_1 = require("../../config");
 const node_crypto_1 = require("node:crypto");
 const exception_1 = require("../exception");
 const lib_storage_1 = require("@aws-sdk/lib-storage");
+const s3_request_presigner_1 = require("@aws-sdk/s3-request-presigner");
 class CloudService {
     cloudClient;
     constructor() {
@@ -19,6 +20,26 @@ class CloudService {
     }
     generateKey({ file, folder }) {
         return `${config_1.APP_NAME}/${folder}/${(0, node_crypto_1.randomUUID)()}_${file.originalname}`;
+    }
+    async createPresignedUploadUrl({ folder = "general", Bucket = config_1.AWS_S3_BUCKET_NAME, ContentType, Originalname, expiresIn = config_1.AWS_S3_PRESIGNED_EXPIRES_IN, }) {
+        const command = new client_s3_1.PutObjectCommand({
+            Bucket,
+            Key: this.generateKey({
+                file: { originalname: Originalname },
+                folder,
+            }),
+            ContentType,
+        });
+        const url = await (0, s3_request_presigner_1.getSignedUrl)(this.cloudClient, command, { expiresIn });
+        return { url, Key: command.input.Key };
+    }
+    async fetchPresignedAssetLink({ Bucket = config_1.AWS_S3_BUCKET_NAME, Key, expiresIn = config_1.AWS_S3_PRESIGNED_EXPIRES_IN, download = "false", filename, }) {
+        const command = new client_s3_1.GetObjectCommand({
+            Bucket,
+            Key,
+            ResponseContentDisposition: download == "true" ? `attachment; filename="${filename}"` : undefined,
+        });
+        return await (0, s3_request_presigner_1.getSignedUrl)(this.cloudClient, command, { expiresIn });
     }
     async uploadAsset({ file, folder = "general", Bucket = config_1.AWS_S3_BUCKET_NAME, ACL = client_s3_1.ObjectCannedACL.private, }) {
         const Key = this.generateKey({ file, folder });

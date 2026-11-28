@@ -8,6 +8,7 @@ const loginBodySchema = (lang) => {
     return zod_1.z.strictObject({
         email: validation_1.generalValidationFields.email(lang),
         password: validation_1.generalValidationFields.password(lang),
+        FCMToken: zod_1.z.string().optional(),
     });
 };
 exports.loginBodySchema = loginBodySchema;

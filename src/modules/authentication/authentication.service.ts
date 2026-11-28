@@ -46,16 +46,19 @@ import {
 } from "./authentication.response";
 import { OAuth2Client } from "google-auth-library";
 import { JwtPayloadType } from "../../common/types";
+import { NotificationService } from "../../common/service/notification.service";
 
 export class AuthenticationService {
   private userRepository: UserRepository;
   private caheService: CacheService;
+  private notificationService: NotificationService;
   private tokenService: TokenService;
   private client: OAuth2Client;
 
   constructor() {
     this.userRepository = new UserRepository();
     this.caheService = cacheService;
+    this.notificationService = new NotificationService();
     this.tokenService = new TokenService();
     this.client = new OAuth2Client();
   }
@@ -158,21 +161,21 @@ export class AuthenticationService {
   // ------- Prototype Overloading ------
   // For Login:
   async loginHelper(
-    { email, password }: LoginDTO["body"],
+    { email, password, FCMToken }: LoginDTO["body"],
     issuer: string,
     FA?: false,
   ): Promise<ILoginResponse>;
 
   // For 2FA Login:
   async loginHelper(
-    { email, password }: LoginDTO["body"],
+    { email, password, FCMToken }: LoginDTO["body"],
     issuer: string,
     FA: true,
   ): Promise<void>;
 
   // ------- Method Implementation ------
   async loginHelper(
-    { email, password }: LoginDTO["body"],
+    { email, password, FCMToken }: LoginDTO["body"],
     issuer: string,
     FA?: boolean,
   ): Promise<ILoginResponse | void> {
@@ -234,6 +237,21 @@ export class AuthenticationService {
       throw new NotFoundException("Invalid Login Credentials");
     }
 
+    await this.notificationService.sendNotifications({
+      tokens: await this.notificationService.getFCMs({ userId: user._id }),
+      notification: {
+        title: "Login Session",
+        body: "New Login Session Detected",
+      },
+    });
+
+    if (FCMToken) {
+      await this.notificationService.addFCM({
+        userId: user._id,
+        fcmToken: FCMToken,
+      });
+    }
+
     switch (FA) {
       case true:
         await this.sendEmailOTP({
@@ -261,18 +279,18 @@ export class AuthenticationService {
 
   // -------------- Login --------------
   async login(
-    { email, password }: LoginDTO["body"],
+    { email, password, FCMToken }: LoginDTO["body"],
     issuer: string,
   ): Promise<ILoginResponse> {
-    return await this.loginHelper({ email, password }, issuer);
+    return await this.loginHelper({ email, password, FCMToken }, issuer);
   }
 
   // ------------ 2FA Login ------------
   async twoFAlogin(
-    { email, password }: LoginDTO["body"],
+    { email, password, FCMToken }: LoginDTO["body"],
     issuer: string,
   ): Promise<void> {
-    return await this.loginHelper({ email, password }, issuer, true);
+    return await this.loginHelper({ email, password, FCMToken }, issuer, true);
   }
 
   // ---------- Verify 2FA OTP ---------
@@ -597,6 +615,12 @@ export class AuthenticationService {
         enumType: EmailSubjectEnum.CONFIRM_EMAIL,
       }),
     });
+
+    // Delete FCM Token From Cache
+    await this.notificationService.removeFCMUser({
+      userId: payload.sub,
+    });
+
     return {
       message: "Logout Successful",
     };

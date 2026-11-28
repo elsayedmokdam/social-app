@@ -16,6 +16,7 @@ import { initializeDB } from "./DB/connection.db";
 import { cloudService } from "./common/service";
 import { promisify } from "node:util"; // Take Promise and Return Promise
 import { pipeline } from "node:stream"; // Read and Write Streams
+import { notificationService } from "./common/service/notification.service";
 
 const s3ResponsePipeline = promisify(pipeline);
 const app: express.Application = express();
@@ -39,6 +40,24 @@ app.all(
 
 // Handle Local File Upload assets
 app.use("/assets", express.static("./assets"));
+
+// Get Pre-signed url
+app.get(
+  "/uploads/pre-signed/*path",
+  async (req: express.Request, res: express.Response) => {
+    const Key = (req.params.path as string[]).join("/");
+    // Get the approach of the image (get or download)
+    const {
+      download = "true",
+      filename = (req.params.path as string[]).pop(),
+    } = req.query as {
+      download?: "true" | "false";
+      filename?: string;
+    };
+    const url = await cloudService.fetchPresignedAssetLink({ Key, download, filename });
+    return res.status(200).json({ message: "success", url })
+  },
+);
 
 // Get the Key Of the Image From Its Params
 app.get(
@@ -65,6 +84,20 @@ app.get(
     return await s3ResponsePipeline(Body as NodeJS.ReadableStream, res);
   },
 );
+
+// Handle Notifications
+app.post("/send-notification", async (req, res) => {
+  const { token } = req.body;
+  await notificationService.sendNotification({
+    token,
+    notification: {
+      title: "Test Notification",
+      body: "This is a test notification",
+    }
+  });
+
+  return res.status(200).json({ message: "success" });
+});
 
 // Authentication Routes
 app.use("/auth", authenticationController);

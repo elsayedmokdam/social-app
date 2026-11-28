@@ -23,7 +23,7 @@ export const REFRESH_ADMIN_TOKEN_SIGNATURE: string = process.env.REFRESH_ADMIN_T
 export const REFRESH_TOKEN_EXPIRES_IN: number = parseInt(process.env.REFRESH_TOKEN_EXPIRES_IN ?? "31536000");
 
 // Google Credentials
-export const WEB_CLIENT_IDs: string[] = process.env.WEB_CLIENT_IDs?.split(",")??[""] as string[];
+export const WEB_CLIENT_IDs: string[] = process.env.WEB_CLIENT_IDs?.split(",") ?? [""] as string[];
 
 // Mail Credentials
 export const APP_EMAIL: string = process.env.APP_EMAIL as string;
@@ -47,3 +47,4 @@ export const AWS_S3_ACCESS_KEY_ID: string = process.env.AWS_S3_ACCESS_KEY_ID as 
 export const AWS_S3_ACCESS_SECRET_KEY: string = process.env.AWS_S3_ACCESS_SECRET_KEY as string;
 export const AWS_S3_REGION: string = process.env.AWS_S3_REGION as string;
 export const AWS_S3_BUCKET_NAME: string = process.env.AWS_S3_BUCKET_NAME as string;
+export const AWS_S3_PRESIGNED_EXPIRES_IN: number = parseInt(process.env.AWS_S3_PRESIGNED_EXPIRES_IN ?? "120");

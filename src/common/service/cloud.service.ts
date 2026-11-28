@@ -17,12 +17,14 @@ import {
   AWS_S3_ACCESS_KEY_ID,
   AWS_S3_ACCESS_SECRET_KEY,
   AWS_S3_BUCKET_NAME,
+  AWS_S3_PRESIGNED_EXPIRES_IN,
   AWS_S3_REGION,
 } from "../../config";
 import { randomUUID } from "node:crypto";
 import { BadRequestException } from "../exception";
 import { IFile } from "../types";
 import { Progress, Upload } from "@aws-sdk/lib-storage";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export class CloudService {
   private cloudClient: S3Client;
@@ -38,6 +40,56 @@ export class CloudService {
 
   generateKey({ file, folder }: { file: IFile; folder: string }) {
     return `${APP_NAME}/${folder}/${randomUUID()}_${file.originalname}`;
+  }
+  
+  // -------- Presigned Upload --------
+  async createPresignedUploadUrl({
+    folder = "general",
+    Bucket = AWS_S3_BUCKET_NAME,
+    ContentType,
+    Originalname,
+    expiresIn = AWS_S3_PRESIGNED_EXPIRES_IN,
+  }: {
+    folder?: string;
+    Bucket?: string;
+    ContentType: string;
+    Originalname: string;
+    expiresIn: number;
+  }): Promise<{ url: string; Key: string }> {
+    const command = new PutObjectCommand({
+      Bucket,
+      Key: this.generateKey({
+        file: { originalname: Originalname } as IFile,
+        folder,
+      }),
+      ContentType,
+    });
+
+    const url = await getSignedUrl(this.cloudClient, command, { expiresIn });
+    return { url, Key: command.input.Key! };
+  }
+
+  // --- Fetch Presigned Asset Link ---
+  async fetchPresignedAssetLink({
+    Bucket = AWS_S3_BUCKET_NAME,
+    Key,
+    expiresIn = AWS_S3_PRESIGNED_EXPIRES_IN,
+    download = "false",
+    filename,
+  }: {
+    Bucket?: string;
+    Key: string;
+    expiresIn?: number;
+    download: "true" | "false";
+    filename: string | undefined;
+  }): Promise<string> {
+    const command = new GetObjectCommand({
+      Bucket,
+      Key,
+      ResponseContentDisposition:
+        download == "true" ? `attachment; filename="${filename}"` : undefined,
+    });
+    return await getSignedUrl(this.cloudClient, command, { expiresIn });
   }
 
   // --------- Upload Assets ----------

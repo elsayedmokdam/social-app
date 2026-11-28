@@ -10,14 +10,17 @@ const config_1 = require("../../config");
 const otp_1 = require("../../common/utils/otp");
 const email_1 = require("../../common/utils/email");
 const google_auth_library_1 = require("google-auth-library");
+const notification_service_1 = require("../../common/service/notification.service");
 class AuthenticationService {
     userRepository;
     caheService;
+    notificationService;
     tokenService;
     client;
     constructor() {
         this.userRepository = new repository_1.UserRepository();
         this.caheService = service_1.cacheService;
+        this.notificationService = new notification_service_1.NotificationService();
         this.tokenService = new service_1.TokenService();
         this.client = new google_auth_library_1.OAuth2Client();
     }
@@ -96,7 +99,7 @@ class AuthenticationService {
         });
         return user;
     }
-    async loginHelper({ email, password }, issuer, FA) {
+    async loginHelper({ email, password, FCMToken }, issuer, FA) {
         const user = await this.userRepository.findOne({
             filter: {
                 email,
@@ -141,6 +144,19 @@ class AuthenticationService {
             }
             throw new common_1.NotFoundException("Invalid Login Credentials");
         }
+        await this.notificationService.sendNotifications({
+            tokens: await this.notificationService.getFCMs({ userId: user._id }),
+            notification: {
+                title: "Login Session",
+                body: "New Login Session Detected",
+            },
+        });
+        if (FCMToken) {
+            await this.notificationService.addFCM({
+                userId: user._id,
+                fcmToken: FCMToken,
+            });
+        }
         switch (FA) {
             case true:
                 await this.sendEmailOTP({
@@ -165,11 +181,11 @@ class AuthenticationService {
                 });
         }
     }
-    async login({ email, password }, issuer) {
-        return await this.loginHelper({ email, password }, issuer);
+    async login({ email, password, FCMToken }, issuer) {
+        return await this.loginHelper({ email, password, FCMToken }, issuer);
     }
-    async twoFAlogin({ email, password }, issuer) {
-        return await this.loginHelper({ email, password }, issuer, true);
+    async twoFAlogin({ email, password, FCMToken }, issuer) {
+        return await this.loginHelper({ email, password, FCMToken }, issuer, true);
     }
     async verify2FALogin({ email, otp }, issuer) {
         const user = await this.userRepository.findOne({
@@ -397,6 +413,9 @@ class AuthenticationService {
                 email: payload.email,
                 enumType: common_1.EmailSubjectEnum.CONFIRM_EMAIL,
             }),
+        });
+        await this.notificationService.removeFCMUser({
+            userId: payload.sub,
         });
         return {
             message: "Logout Successful",

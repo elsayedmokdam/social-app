@@ -1,3 +1,5 @@
 .env.development
 .env.production
 node_modules
+
+src/config/social-app-c15c4-firebase-adminsdk-fbsvc-4ff64755e7.json

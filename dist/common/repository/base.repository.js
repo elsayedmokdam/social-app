@@ -92,5 +92,11 @@ class DBRepository {
     async findByIdAndDelete({ id, }) {
         return await this.model.findByIdAndDelete(id);
     }
+    async aggregate(pipeline) {
+        return this.model.aggregate(pipeline).exec();
+    }
+    async countDocuments(filter) {
+        return await this.model.countDocuments(filter);
+    }
 }
 exports.DBRepository = DBRepository;

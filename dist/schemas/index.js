@@ -17,3 +17,4 @@ Object.defineProperty(exports, "__esModule", { value: true });
 __exportStar(require("./auth.schema"), exports);
 __exportStar(require("./post.schema"), exports);
 __exportStar(require("./comment.schema"), exports);
+__exportStar(require("./notification.schema"), exports);

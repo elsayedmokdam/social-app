@@ -35,10 +35,11 @@ const notificationSchema = new mongoose.Schema<INotification>(
       required: true,
     },
 
-    isRead: {
+    isSeen: {
       type: Boolean,
       required: true,
       default: false,
+      index: true,
     },
   },
   {

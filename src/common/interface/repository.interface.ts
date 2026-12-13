@@ -12,7 +12,7 @@ export interface FindOptions<T> extends QueryOptions<T> {
   page?: number;
   limit?: number;
   sort?: Record<string, 1 | -1>;
-  populate?: PopulateOptions[];
+  populate?: PopulateOptions | PopulateOptions[];
   lean?: boolean;
 }
 

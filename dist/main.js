@@ -52,6 +52,7 @@ app.use("/user", modules_1.userController);
 app.use("/post", modules_1.postController);
 app.use("/posts", modules_1.postController);
 app.use("/", modules_1.commentController);
+app.use("/notifications", modules_1.notificationController);
 app.all("{/*dummy}", (req, res) => {
     res.status(404).json({ message: "Invalid Application Route" });
 });

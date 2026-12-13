@@ -7,6 +7,7 @@ const utils_1 = require("../../common/utils");
 class PostService {
     postRepository = new repository_1.PostRepository();
     commentRepository = new repository_1.CommentRepository();
+    notificationRepository = new repository_1.NotificationRepository();
     async createPost(user, body) {
         return await this.postRepository.createOne({
             data: {
@@ -67,6 +68,12 @@ class PostService {
         if (String(post.userId) !== String(user._id)) {
             throw new common_1.ForbiddenException("Only the post owner can delete this post");
         }
+        const comments = await this.commentRepository.findAllByPostId({
+            postId: post._id,
+        });
+        await this.notificationRepository.deleteForTargets({
+            targetIds: comments.map((comment) => comment._id),
+        });
         await this.commentRepository.deleteMany({
             filter: { postId: post._id },
         });

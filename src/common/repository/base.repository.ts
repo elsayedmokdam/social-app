@@ -3,6 +3,7 @@ import {
   DeleteResult,
   FlattenMaps,
   HydratedDocument,
+  PipelineStage,
   PopulateOptions,
   ProjectionType,
   QueryFilter,
@@ -329,5 +330,17 @@ export abstract class DBRepository<TRawDocType> {
     id: MongoDBId;
   }): Promise<HydratedDocument<TRawDocType> | null> {
     return await this.model.findByIdAndDelete(id);
+  }
+
+  // ============== AGGREGATE ==============
+  // ------ Method Implementations ------
+  async aggregate<TResult = any>(
+    pipeline: PipelineStage[],
+  ): Promise<TResult[]> {
+    return this.model.aggregate<TResult>(pipeline).exec();
+  }
+  // ============== COUNT DOCUMENTS ==============
+  async countDocuments(filter: QueryFilter<TRawDocType>): Promise<number> {
+    return await this.model.countDocuments(filter);
   }
 }

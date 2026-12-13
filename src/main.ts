@@ -7,6 +7,7 @@ import cors from "cors";
 import {
   authenticationController,
   commentController,
+  notificationController,
   postController,
   userController,
 } from "./modules";
@@ -108,6 +109,8 @@ app.use("/post", postController);
 app.use("/posts", postController);
 // Comment Routes
 app.use("/", commentController);
+// Notification Routes
+app.use("/notifications", notificationController);
 
 // Handle Invalid Routes
 app.all("{/*dummy}", (req, res) => {

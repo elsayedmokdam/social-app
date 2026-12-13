@@ -19,13 +19,18 @@ const createCommentSchema = (lang) => zod_1.z.object({
     params: zod_1.z.object({
         postId: validation_1.generalValidationFields.mongooId(lang),
     }),
-    body: validation_1.generalValidationFields.content(lang),
+    body: zod_1.z.object({
+        content: zod_1.z.string().trim().min(3).max(5000),
+        parentId: validation_1.generalValidationFields.mongooId(lang).optional(),
+    }),
 });
 exports.createCommentSchema = createCommentSchema;
 const updateCommentSchema = (lang) => zod_1.z.object({
     params: zod_1.z.object({
         commentId: validation_1.generalValidationFields.mongooId(lang),
     }),
-    body: validation_1.generalValidationFields.content(lang),
+    body: zod_1.z.object({
+        content: zod_1.z.string().trim().min(3).max(5000),
+    }),
 });
 exports.updateCommentSchema = updateCommentSchema;

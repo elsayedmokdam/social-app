@@ -16,6 +16,12 @@ const commentSchema = new mongoose.Schema<IComment>(
       required: true,
       index: true,
     },
+    parentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "comments",
+      default: null,
+      index: true,
+    },
     content: {
       type: String,
       required: true,
@@ -30,6 +36,7 @@ const commentSchema = new mongoose.Schema<IComment>(
     autoIndex: true,
   },
 );
+commentSchema.index({ postId: 1, parentId: 1, createdAt: 1 });
 
 export const CommentModel =
   mongoose.models.comments ||

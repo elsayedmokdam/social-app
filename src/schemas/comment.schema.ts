@@ -21,7 +21,10 @@ export const createCommentSchema = (lang: LanguageEnum) =>
     params: z.object({
       postId: generalValidationFields.mongooId(lang),
     }),
-    body: generalValidationFields.content(lang),
+    body: z.object({
+      content: z.string().trim().min(3).max(5000),
+      parentId: generalValidationFields.mongooId(lang).optional(),
+    }),
   });
 
 export const updateCommentSchema = (lang: LanguageEnum) =>
@@ -29,5 +32,7 @@ export const updateCommentSchema = (lang: LanguageEnum) =>
     params: z.object({
       commentId: generalValidationFields.mongooId(lang),
     }),
-    body: generalValidationFields.content(lang),
+    body: z.object({
+      content: z.string().trim().min(3).max(5000),
+    }),
   });

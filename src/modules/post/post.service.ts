@@ -4,7 +4,11 @@ import {
   IPost,
   NotFoundException,
 } from "../../common";
-import { CommentRepository, PostRepository } from "../../common/repository";
+import {
+  CommentRepository,
+  NotificationRepository,
+  PostRepository,
+} from "../../common/repository";
 import { HPost, HUser } from "../../DB/models";
 import { toObjectId } from "../../common/utils";
 import { IFile } from "../../common/types";
@@ -12,6 +16,7 @@ import { IFile } from "../../common/types";
 export class PostService {
   private readonly postRepository = new PostRepository();
   private readonly commentRepository = new CommentRepository();
+  private readonly notificationRepository = new NotificationRepository();
 
   // --------- Create Post ----------
   async createPost(
@@ -108,6 +113,12 @@ export class PostService {
     if (String(post.userId) !== String(user._id)) {
       throw new ForbiddenException("Only the post owner can delete this post");
     }
+    const comments = await this.commentRepository.findAllByPostId({
+      postId: post._id,
+    });
+    await this.notificationRepository.deleteForTargets({
+      targetIds: comments.map((comment) => comment._id),
+    });
     await this.commentRepository.deleteMany({
       filter: { postId: post._id },
     });
